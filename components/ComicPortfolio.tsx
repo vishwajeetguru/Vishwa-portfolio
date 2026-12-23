@@ -1,113 +1,63 @@
 "use client";
-import {useCallback,useEffect,useRef,useState,type CSSProperties,type PointerEvent} from "react";
+import {useCallback,useEffect,useRef,useState} from "react";
 import dynamic from "next/dynamic";
 import Lenis from "lenis";
 import gsap from "gsap";
 import {ScrollTrigger} from "gsap/ScrollTrigger";
 import {asset,chapters,stack,projects,CONTACT} from "../lib/content";
-const InkParticles=dynamic(()=>import("./InkParticles"),{ssr:false});
+const InkWorld=dynamic(()=>import("./InkWorld"),{ssr:false,loading:()=> <div className="world-placeholder"><span>INITIALIZING THREE.JS</span><strong>Mixing ink…</strong></div>});
 const starts=[0,.25,.55,.82];
-const mobileQuery="(max-width: 800px), (max-height: 520px) and (orientation: landscape)";
-const detailPositions=[
- [32.45,16.35,10.55,9.6],[48.15,9.1,10.5,7.5],[30.35,32.85,9.65,6.8],[61.05,14.5,8.9,8],[62.85,25.65,9.55,7.2],[62.75,38.25,9.7,9.5]
-];
-const projectPositions=[[25.2,10.8,13,55],[39,14,11.5,49],[54,20,11.5,46],[63.6,7,13.5,61]];
-const rect=(a:number[]):CSSProperties=>({left:a[0]+"%",top:a[1]+"%",width:a[2]+"%",height:a[3]+"%"});
-function num(i:number){return String(i+1).padStart(2,"0")}
-function Illustration({i,active}:{i:number;active:boolean}){
- const n=num(i);
- return <>
-  <img className="scene-art" src={asset("/scenes/chapter-"+n+".webp")} alt="" aria-hidden="true" loading={i===0||active?"eager":"lazy"} decoding="async"/>
-  <img className="mobile-art" src={asset("/scenes/chapter-"+n+"-mobile.webp")} alt={["Ink-drawn explorer walking with a glowing lantern","Explorer using an amber-lit creation console","Floating illustrated towers representing four digital projects","The explorer facing an illuminated portal"][i]} loading={i===0?"eager":"lazy"} decoding="async"/>
-  <div className="detail detail-left"><img src={asset("/scenes/chapter-"+n+"-detail-1.webp")} alt={["Laptop terminal","Typing code","Fabiia website illustration","Typing a message"][i]} loading="lazy"/></div>
-  <div className="detail detail-right"><img src={asset("/scenes/chapter-"+n+"-detail-2.webp")} alt={["Glowing code rings","Analog performance gauge","CRM dashboard illustration","Radio transmission tower"][i]} loading="lazy"/>{i===1&&<div className="gauge-target"><b>95+</b><small>PAGE SPEED TARGET</small></div>}</div>
- </>
+const num=(i:number)=>String(i+1).padStart(2,"0");
+function Emblem(){return <svg className="emblem" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="none" stroke="currentColor" strokeWidth="2"/><path d="M14 55c2-12 8-15 17-17 6 3 9 5 12 3 5 4 8 8 9 14M23 38l1-16c-2-8 4-13 13-12s13 8 10 15l-4 11-8 5-9-5M26 23l17-1M30 25l-2 7 5 3M32 37l7-1M21 19l5-10 15 1 8 8-7-3-10 1-7 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round"/><rect x="22" y="22" width="12" height="9" rx="3" fill="none" stroke="currentColor" strokeWidth="2"/><rect x="36" y="22" width="12" height="9" rx="3" fill="none" stroke="currentColor" strokeWidth="2"/><path d="M13 53L25 42l6 8 9-8 12 11" fill="#d9480f" stroke="currentColor" strokeWidth="1.5"/></svg>}
+function MiniPanel({chapter}:{chapter:number}){
+ return <div className="mini-panel" aria-hidden="true">
+  <div className="mini-caption">{["FIELD NOTES // 01","ENGINE STATUS // 02","SYSTEM MAP // 03","SIGNAL // 04"][chapter]}</div>
+  {chapter===0?<div className="terminal"><div><i/><i/><i/></div><p><span>vishwajeet.guru</span>: ~</p><p className="type-line">&gt; init()</p><p className="type-line two">&gt; story.begin()</p><b className="cursor">▮</b></div>
+  :chapter===1?<div className="gauge"><div className="dial"><div className="needle"/><strong>95<span>+</span></strong></div><small>PERFORMANCE TARGET</small></div>
+  :chapter===2?<div className="orbit-mini"><i/><i/><i/><b>04</b><small>WORLDS / EXPLORE</small></div>
+  :<div className="signal"><div><i/><i/><i/><b/></div><small>TRANSMISSION READY</small></div>}
+ </div>
 }
 export default function ComicPortfolio(){
- const [active,setActive]=useState(0),[mobile,setMobile]=useState(false),[intro,setIntro]=useState(true),[audioOn,setAudioOn]=useState(false),[drawer,setDrawer]=useState<number|null>(null),[skill,setSkill]=useState<number|null>(null),[contactNote,setContactNote]=useState(false);
- const storyRef=useRef<HTMLDivElement>(null),railRef=useRef<HTMLDivElement>(null),progressRef=useRef<HTMLDivElement>(null),lenisRef=useRef<Lenis|null>(null),audioRef=useRef<{ctx:AudioContext;gain:GainNode;source:AudioBufferSourceNode}|null>(null),modalRef=useRef<HTMLDialogElement>(null),returnFocus=useRef<HTMLElement|null>(null),activeRef=useRef(0);
- const update=useCallback((index:number)=>{if(activeRef.current!==index){activeRef.current=index;setActive(index);setSkill(null);}},[]);
- const go=useCallback((i:number)=>{
-  const isMobile=matchMedia(mobileQuery).matches;
-  let top=0;
-  if(isMobile){const el=document.getElementById("chapter-"+chapters[i].id);if(el)top=el.getBoundingClientRect().top+window.scrollY-95}
-  else {const rail=railRef.current;if(rail)top=rail.getBoundingClientRect().top+window.scrollY+starts[i]*Math.max(0,rail.offsetHeight-window.innerHeight)+2}
-  if(lenisRef.current)lenisRef.current.scrollTo(Math.max(0,top),{duration:1.05});else window.scrollTo({top:Math.max(0,top),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
- },[]);
+ const [active,setActive]=useState(0),[progress,setProgress]=useState(0),[intro,setIntro]=useState(true),[audioOn,setAudioOn]=useState(false),[auto,setAuto]=useState(false),[drawer,setDrawer]=useState<number|null>(null),[skill,setSkill]=useState<number|null>(null),[contactNote,setContactNote]=useState(false);
+ const railRef=useRef<HTMLDivElement>(null),progressRef=useRef<HTMLDivElement>(null),lenisRef=useRef<Lenis|null>(null),audioRef=useRef<{ctx:AudioContext;gain:GainNode;source:AudioBufferSourceNode}|null>(null),modalRef=useRef<HTMLDialogElement>(null),returnFocus=useRef<HTMLElement|null>(null),activeRef=useRef(0),lastProgress=useRef(-1),stageRef=useRef<HTMLDivElement>(null);
+ const go=useCallback((i:number)=>{const rail=railRef.current;if(!rail)return;const top=rail.getBoundingClientRect().top+window.scrollY+(i===0?0:starts[i]+.028)*Math.max(0,rail.offsetHeight-window.innerHeight)+3;if(lenisRef.current)lenisRef.current.scrollTo(Math.max(0,top),{duration:.95});else window.scrollTo({top:Math.max(0,top),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"})},[]);
+ useEffect(()=>{const id=setTimeout(()=>setIntro(false),matchMedia("(prefers-reduced-motion: reduce)").matches?100:1650);return()=>clearTimeout(id)},[]);
  useEffect(()=>{
-  const mq=matchMedia(mobileQuery),motion=matchMedia("(prefers-reduced-motion: reduce)");
-  const change=()=>setMobile(mq.matches);change();mq.addEventListener("change",change);
-  const id=setTimeout(()=>setIntro(false),motion.matches?150:1800);
-  return()=>{clearTimeout(id);mq.removeEventListener("change",change)};
- },[]);
- useEffect(()=>{
-  gsap.registerPlugin(ScrollTrigger);
-  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let lenis:Lenis|null=null,raf=0;
-  if(!reduce&&!mobile){lenis=new Lenis({duration:1.15,smoothWheel:true,anchors:false});lenisRef.current=lenis;lenis.on("scroll",ScrollTrigger.update);
-   const tick=(time:number)=>{lenis?.raf(time);raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)}
-  const scroll=()=>{
-   if(mobile){const nodes=[...document.querySelectorAll<HTMLElement>(".chapter")];let best=0;nodes.forEach((el,i)=>{if(el.getBoundingClientRect().top<window.innerHeight*.48)best=i});update(best)}
-   else{const el=railRef.current;if(el){const p=Math.max(0,Math.min(1,-el.getBoundingClientRect().top/Math.max(1,el.offsetHeight-window.innerHeight)));let idx=0;starts.forEach((s,i)=>{if(p>=s)idx=i});update(idx);
-    if(!reduce&&storyRef.current){const local=(p-starts[idx])/((starts[idx+1]??1)-starts[idx]);storyRef.current.style.setProperty("--scrub",String(local));}}}
-   const range=Math.max(1,document.documentElement.scrollHeight-window.innerHeight);progressRef.current?.style.setProperty("--progress",String(Math.min(1,window.scrollY/range)));
-  };
+  gsap.registerPlugin(ScrollTrigger);const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let lenis:Lenis|null=null,raf=0;if(!reduce){lenis=new Lenis({duration:.95,smoothWheel:true,anchors:false});lenisRef.current=lenis;lenis.on("scroll",ScrollTrigger.update);const tick=(t:number)=>{lenis?.raf(t);raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)}
+  const scroll=()=>{const rail=railRef.current;if(!rail)return;const p=Math.max(0,Math.min(1,-rail.getBoundingClientRect().top/Math.max(1,rail.offsetHeight-window.innerHeight)));let idx=0;starts.forEach((s,i)=>{if(p>=s)idx=i});if(idx!==activeRef.current){activeRef.current=idx;setActive(idx);setSkill(null);setContactNote(false)}const local=(p-starts[idx])/((starts[idx+1]??1)-starts[idx]);if(Math.abs(local-lastProgress.current)>.009){setProgress(local);lastProgress.current=local}progressRef.current?.style.setProperty("--progress",String(p))};
   window.addEventListener("scroll",scroll,{passive:true});window.addEventListener("resize",scroll);scroll();
-  const triggers:ScrollTrigger[]=[];
-  if(!mobile&&railRef.current){triggers.push(ScrollTrigger.create({trigger:railRef.current,start:"top top",end:"bottom bottom",onUpdate:scroll}));}
-  return()=>{window.removeEventListener("scroll",scroll);window.removeEventListener("resize",scroll);triggers.forEach(t=>t.kill());lenis?.destroy();lenisRef.current=null;cancelAnimationFrame(raf)};
- },[mobile,update]);
- useEffect(()=>{
-  if(intro||mobile||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  const node=document.querySelector(".chapter.is-active");if(!node)return;
-  const ctx=gsap.context(()=>{gsap.fromTo(node.querySelectorAll(".narrative"),{clipPath:"inset(0 100% 0 0)"},{clipPath:"inset(0 0% 0 0)",duration:.65,stagger:.15,ease:"power2.out"});gsap.fromTo(node.querySelectorAll(".detail"),{y:14,opacity:.3},{y:0,opacity:1,duration:.75,stagger:.08,ease:"power2.out"})},node);
-  return()=>ctx.revert()
- },[active,intro,mobile]);
- useEffect(()=>{if(drawer!==null){modalRef.current?.showModal();lenisRef.current?.stop()}else {if(modalRef.current?.open)modalRef.current.close();lenisRef.current?.start();returnFocus.current?.focus()}},[drawer]);
+  const trigger=railRef.current?ScrollTrigger.create({trigger:railRef.current,start:"top top",end:"bottom bottom",onUpdate:scroll}):null;
+  return()=>{window.removeEventListener("scroll",scroll);window.removeEventListener("resize",scroll);trigger?.kill();lenis?.destroy();lenisRef.current=null;cancelAnimationFrame(raf)};
+ },[]);
+ useEffect(()=>{if(!auto||drawer!==null)return;const t=setTimeout(()=>{if(activeRef.current===3){setAuto(false)}else go(activeRef.current+1)},6500);return()=>clearTimeout(t)},[auto,active,drawer,go]);
+ useEffect(()=>{if(drawer!==null){modalRef.current?.showModal();lenisRef.current?.stop()}else{if(modalRef.current?.open)modalRef.current.close();lenisRef.current?.start();returnFocus.current?.focus()}},[drawer]);
  useEffect(()=>()=>{const a=audioRef.current;if(a){a.source.stop();void a.ctx.close()}},[]);
- async function toggleSound(){
-  try{
-   if(!audioRef.current){const ctx=new AudioContext(); const buffer=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate),data=buffer.getChannelData(0);let last=0;for(let j=0;j<data.length;j++){last=.96*last+.04*(Math.random()*2-1);data[j]=last}
-    const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();source.buffer=buffer;source.loop=true;filter.type="lowpass";filter.frequency.value=370;gain.gain.value=0;source.connect(filter).connect(gain).connect(ctx.destination);source.start();audioRef.current={ctx,gain,source}
-   }
-   const a=audioRef.current;await a.ctx.resume();const next=!audioOn;a.gain.gain.setTargetAtTime(next?.12:0,a.ctx.currentTime,.2);setAudioOn(next);
-  }catch{setAudioOn(false)}
- }
- function openProject(i:number,e:React.MouseEvent<HTMLElement>){returnFocus.current=e.currentTarget;setDrawer(i)}
- function tilt(e:PointerEvent<HTMLButtonElement>){if(e.pointerType==="touch")return;const box=e.currentTarget.getBoundingClientRect();e.currentTarget.style.setProperty("--rx",((e.clientY-box.top)/box.height-.5)*-16+"deg");e.currentTarget.style.setProperty("--ry",((e.clientX-box.left)/box.width-.5)*18+"deg")}
- function clearTilt(e:PointerEvent<HTMLButtonElement>){e.currentTarget.style.setProperty("--rx","0deg");e.currentTarget.style.setProperty("--ry","0deg")}
- const whatsapp=CONTACT.whatsapp.length>=8?"https://wa.me/"+CONTACT.whatsapp+"?text="+encodeURIComponent("Hi Vishwajeet, let's build something together."):"";
- return <main className="portfolio" ref={storyRef}>
-  <a className="skip-link" href="#chapter-canvas" onClick={e=>{e.preventDefault();setIntro(false);go(0)}}>Skip intro</a>
-  {intro&&<div className="intro" aria-label="Intro screen"><div className="intro-mark"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="43"/></svg><img src={asset("/scenes/portrait.webp")} alt=""/></div><p>A STORY IN FOUR CHAPTERS</p><h1>The Code<br/><em>Alchemist.</em></h1><small>VISHWAJEET.GURU / CREATIVE ENGINEERING</small><button onClick={()=>setIntro(false)}>Enter story ↘</button><div className="paper-tear"/></div>}
+ async function toggleSound(){try{if(!audioRef.current){const ctx=new AudioContext();const buf=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate),data=buf.getChannelData(0);let last=0;for(let j=0;j<data.length;j++){last=.975*last+.025*(Math.random()*2-1);data[j]=last}const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();source.buffer=buf;source.loop=true;filter.type="lowpass";filter.frequency.value=300;gain.gain.value=0;source.connect(filter).connect(gain).connect(ctx.destination);source.start();audioRef.current={ctx,gain,source}}
+ const a=audioRef.current;await a.ctx.resume();a.gain.gain.setTargetAtTime(audioOn?0:.17,a.ctx.currentTime,.15);setAudioOn(!audioOn)}catch{setAudioOn(false)}}
+ const openProject=useCallback((i:number)=>{returnFocus.current=document.activeElement as HTMLElement;setDrawer(i)},[]);
+ const ch=chapters[active],whatsapp=CONTACT.whatsapp.length>=8?"https://wa.me/"+CONTACT.whatsapp+"?text="+encodeURIComponent("Hi Vishwajeet, let's build something together."):"";
+ return <main className="portfolio">
+  <a className="skip-link" href="#story" onClick={e=>{e.preventDefault();setIntro(false);go(0)}}>Skip intro</a>
+  {intro&&<div className="intro"><div className="intro-mark"><Emblem/></div><p>VISHWAJEET.GURU / A STORY IN FOUR CHAPTERS</p><h1>THE CODE<br/><em>ALCHEMIST.</em></h1><small>REAL-TIME INK WORLDS · THREE.JS</small><button onClick={()=>setIntro(false)}>Enter the story</button><div className="paper-tear"/></div>}
   <div className="progress-track" ref={progressRef} aria-hidden="true"><i/></div>
-  <div className="sticky-stage">
-   <div className="comic-frame">
-    <header className="masthead"><a href="#chapter-canvas" className="brand" onClick={e=>{e.preventDefault();go(0)}}><img src={asset("/scenes/portrait.webp")} alt=""/><span>VISHWAJEET.GURU</span></a>
-     <nav aria-label="Story chapters">{chapters.map((ch,i)=><a key={ch.id} href={"#chapter-"+ch.id} aria-current={active===i?"step":undefined} onClick={e=>{e.preventDefault();go(i)}}><span>{num(i)}:</span> {ch.nav}</a>)}</nav>
-    </header>
-    <div className="scenes">
-     {chapters.map((ch,i)=><section key={ch.id} id={"chapter-"+ch.id} className={"chapter chapter-"+i+(active===i?" is-active":"")} aria-hidden={!mobile&&active!==i} inert={!mobile&&active!==i}>
-      <h2 className="chapter-heading">{num(i)}. {ch.title}</h2>
-      <Illustration i={i} active={active===i}/>
-      <div className="light-glow" aria-hidden="true"/>
-      <div className="narrative narrative-left"><b>CHAPTER {num(i)} // {ch.title}.</b><p>{ch.left}</p></div>
-      <div className="narrative narrative-right"><p>{ch.right}</p></div>
-      {i===1&&<div className="stack-controls" aria-label="Technology stack">{stack.map((s,j)=><button style={rect(detailPositions[j])} className={skill===j?"selected":""} key={s.name} onClick={()=>setSkill(skill===j?null:j)} title={s.detail}>{s.name}</button>)}{skill!==null&&<div className="stack-detail" role="status"><b>{stack[skill].name}</b><p>{stack[skill].detail}</p><button onClick={()=>setSkill(null)} aria-label="Close skill">×</button></div>}</div>}
-      {i===2&&<div className="project-controls" aria-label="Select a project">{projects.map((p,j)=><button className="project-hotspot" style={rect(projectPositions[j])} key={p.name} onPointerMove={tilt} onPointerLeave={clearTilt} onClick={e=>openProject(j,e)} aria-label={"Open "+p.name+" case study"}><span>{p.name}<small>Open case study ↗</small></span></button>)}</div>}
-      {i===3&&<div className="transmission"><h3>TRANSMISSION CENTER //<br/>WRITE THE NEXT CHAPTER</h3><a className="transmission-btn" href={"mailto:"+CONTACT.email+"?subject="+encodeURIComponent("Let's build together")}><b>SEND A TRANSMISSION ↗</b><small>{CONTACT.email}</small></a>{whatsapp?<a className="transmission-btn" href={whatsapp} target="_blank" rel="noopener noreferrer"><b>WHATSAPP DIRECT ↗</b><small>CHAT WITH VISHWAJEET</small></a>:<button className="transmission-btn" onClick={()=>setContactNote(!contactNote)}><b>WHATSAPP DIRECT ↗</b><small>CONTACT OPTIONS</small></button>}
-       {contactNote&&<div className="contact-note">WhatsApp number not yet published. <a href={CONTACT.instagram} target="_blank" rel="noopener noreferrer">Message on Instagram ↗</a></div>}
-       <a className="transmission-btn" href={asset("/downloads/Vishwajeet-Gawarguru-Resume.pdf")} download><b>DOWNLOAD RESUME ↓</b><small>5 YEARS FULL-STACK</small></a><div className="footer-tag">REMOTE • CONTRACTS • CREATIVE ENGINEERING</div>
-      </div>}
-      <div className="utility"><button className={"waveform "+(audioOn?"playing":"")} aria-label={audioOn?"Mute ambient audio":"Enable ambient audio"} aria-pressed={audioOn} onClick={()=>void toggleSound()}>{[12,22,30,16,24,10].map((h,j)=><i key={j} style={{height:h,animationDelay:j*.09+"s"}}/>)}</button><button className="scroll-cue" onClick={()=>go(i===3?0:i+1)}>{ch.cue} {i===3?"↑":"↓"}</button></div>
-     </section>)}
-     {!mobile&&<InkParticles active={active}/>}
+  <div className="sticky-stage"><div className="comic-frame" id="story">
+   <header className="masthead"><a href="#story" className="brand" onClick={e=>{e.preventDefault();setAuto(false);go(0)}}><Emblem/><span>VISHWAJEET.GURU<small>THE CODE ALCHEMIST</small></span></a><nav aria-label="Story chapters">{chapters.map((c,i)=><button key={c.id} aria-current={active===i?"step":undefined} onClick={()=>{setAuto(false);go(i)}}><span>{num(i)}.</span> {c.nav}</button>)}</nav><div className="status"><i/> LIVE 3D</div></header>
+   <div className={"scenes scene-"+active} ref={stageRef}>
+    <InkWorld active={active} progress={progress} onProject={openProject}/>
+    <div className="stage-top" key={"top-"+active}><div className="chapter-copy"><div className="chapter-kicker">CHAPTER {num(active)} / 04</div><h2>{ch.title}<span>.</span></h2><p>{active===0?"I turn quiet ideas into living digital worlds.":active===1?"Where logic becomes creation.":active===2?"Four portals. Four different stories.":"The next story is ours to make."}</p></div><MiniPanel chapter={active}/></div>
+    <div className="stage-bottom" key={"bottom-"+active}>
+     <div className="chapter-copy story-note"><b>{num(active)} // {ch.nav}</b><p>{ch.left}</p></div>
+     {active===0&&<div className="world-cta"><span>VISHWAJEET GAWARGURU</span><b>FULL-STACK WEB DEVELOPER</b><small>5 YEARS • CREATIVE ENGINEERING</small><button onClick={()=>{setAuto(false);go(1)}}>Explore the engine →</button></div>}
+     {active===1&&<div className="world-cta skill-box"><span>TECHNOLOGY STACK / SELECT MODULE</span><div className="stack-grid">{stack.map((s,i)=><button key={s.name} aria-pressed={skill===i} onClick={()=>setSkill(skill===i?null:i)}>{s.name}</button>)}</div>{skill!==null&&<p className="skill-description" role="status">{stack[skill].detail}</p>}</div>}
+     {active===2&&<div className="world-cta project-box"><span>SELECT A FLOATING WORLD OR A CASE STUDY</span><div className="project-grid">{projects.map((p,i)=><button key={p.name} onClick={()=>openProject(i)} aria-label={"Open "+p.name+" case study"}><small>{num(i)}</small>{p.name} ↗</button>)}</div></div>}
+     {active===3&&<div className="world-cta transmission"><span>TRANSMISSION CENTER</span><b>WRITE THE NEXT CHAPTER.</b><a href={"mailto:"+CONTACT.email+"?subject="+encodeURIComponent("Let's build together")}>Send a transmission ↗</a>{whatsapp?<a href={whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp direct ↗</a>:<button onClick={()=>setContactNote(!contactNote)}>WhatsApp / Contact options</button>}{contactNote&&<p className="contact-note">WhatsApp not published yet. <a href={CONTACT.instagram} target="_blank" rel="noopener noreferrer">Message on Instagram ↗</a></p>}<a download href={asset("/downloads/Vishwajeet-Gawarguru-Resume.pdf")}>Download resume ↓</a></div>}
     </div>
    </div>
-  </div>
+   <footer className="control-strip"><span className="control-caption">INK WORLDS // V2</span><div className="chapter-dots">{chapters.map((_,i)=><button key={i} aria-label={"Go to chapter "+num(i)} aria-current={active===i?"step":undefined} onClick={()=>{setAuto(false);go(i)}}>{num(i)}</button>)}</div><div className="motion-controls"><button className={"auto-btn"+(auto?" enabled":"")} aria-pressed={auto} onClick={()=>{if(!auto&&active===3)go(0);setAuto(!auto)}}>{auto?"Ⅱ Pause":"▶ Auto story"}</button><button className={"waveform "+(audioOn?"playing":"")} aria-label={audioOn?"Mute ambient audio":"Enable ambient audio"} aria-pressed={audioOn} onClick={()=>void toggleSound()}>{[12,22,30,16,24].map((h,j)=><i key={j} style={{height:h,animationDelay:j*.09+"s"}}/>)}</button><button className="scroll-cue" onClick={()=>{setAuto(false);go(active===3?0:active+1)}}>{active===3?"Top ↑":"Next ↓"}</button></div></footer>
+  </div></div>
   <div className="scroll-rail" ref={railRef} aria-hidden="true"/>
-  <dialog className="case-dialog" ref={modalRef} onCancel={e=>{e.preventDefault();setDrawer(null)}} onClick={e=>{if(e.target===modalRef.current)setDrawer(null)}} aria-labelledby="case-title">
-  {drawer!==null&&<article><button className="close-case" onClick={()=>setDrawer(null)} aria-label="Close case study">×</button><p className="case-kicker">CASE STUDY // {num(drawer)}</p><h2 id="case-title">{projects[drawer].name}</h2><p className="case-type">{projects[drawer].type}</p><div className="case-stamp">{projects[drawer].metric}</div><h3>{projects[drawer].role}</h3><p>{projects[drawer].description}</p><div className="tech-list">{projects[drawer].tech.map(t=><span key={t}>{t}</span>)}</div><p className="case-note">Illustrated portfolio showcase. Project-specific performance metrics are not published.</p><a href={CONTACT.github} target="_blank" rel="noopener noreferrer">Browse my GitHub ↗</a></article>}
-  </dialog>
+  <dialog className="case-dialog" ref={modalRef} onCancel={e=>{e.preventDefault();setDrawer(null)}} onClick={e=>{if(e.target===modalRef.current)setDrawer(null)}} aria-labelledby="case-title">{drawer!==null&&<article><button className="close-case" onClick={()=>setDrawer(null)} aria-label="Close case study">×</button><p className="case-kicker">CASE STUDY // {num(drawer)}</p><h2 id="case-title">{projects[drawer].name}</h2><p className="case-type">{projects[drawer].type}</p><div className="case-stamp">{projects[drawer].metric}</div><h3>{projects[drawer].role}</h3><p>{projects[drawer].description}</p><div className="tech-list">{projects[drawer].tech.map(t=><span key={t}>{t}</span>)}</div><p className="case-note">Illustrated portfolio showcase. Project-specific performance metrics are not published.</p><a href={CONTACT.github} target="_blank" rel="noopener noreferrer">Browse my GitHub ↗</a></article>}</dialog>
  </main>
 }

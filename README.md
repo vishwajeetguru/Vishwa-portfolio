@@ -1,31 +1,31 @@
-# VISHWAJEET.GURU — The Code Alchemist
-A scroll-driven, four-chapter illustrated portfolio for Vishwajeet Gawarguru. Next.js App Router, React, TypeScript, Tailwind CSS, GSAP ScrollTrigger, Lenis and an optional Three.js particle layer. Artwork from the supplied concept frames is optimized and split into responsive WebP layers; navigation, text, stack controls, case studies and contact actions are real HTML.
+# VISHWAJEET.GURU — The Code Alchemist (V2)
+A live, procedurally modeled four-chapter WebGL portfolio. **V2 does not use the V1 raster scene illustrations.** The Next.js/React/TypeScript app uses Three.js, GSAP ScrollTrigger and Lenis. The previous version remains in Git history.
 
-## Run locally
+## Live worlds
+- Canvas: rigged procedural character, articulated walking cycle, flexing coat mesh, lantern glow, animated ink sky and atmosphere.
+- Engine: rotating 3D mechanical console, holographic-like orbital panels, operating pose and interactive skill modules.
+- Worlds: four architectural floating islands, animated mesh positions, pointer raycasting and accessible case-study dialogs.
+- Next: physically modeled portal arch, flowing procedural shader, moving rays and contact controls.
+- Each chapter is rendered from live 3D objects. The compositor blends two rendered scenes with animated noise displacement, ink bleed and vermilion liquid edges. Scroll, chapter links and Auto Story advance the scene; no slideshow frames or canvas image billboards.
+- Single WebGL renderer, one active scene outside transition, capped resolution, batched brush geometry, reduced-motion support, text fallback when WebGL unavailable.
+
+## Setup
 ```sh
 npm ci
 npm run dev
-```
-Open http://localhost:3000. To verify the production build:
-```sh
 npm run typecheck
 npm run build
 npm run preview
 ```
-Open http://localhost:8080 for the static export. Needs Node 20+.
+The static export is in out/. Deploy via Vercel's Next.js preset, or any static host. Node 20+ required. Set approved NEXT_PUBLIC_WHATSAPP_NUMBER with country code and digits only. The portfolio email is supplied in the design brief; verify it before public launch. Without a WhatsApp number, a public Instagram contact option is displayed. The existing resume PDF is public-safe.
 
-## Chapters
-- Canvas: introductory story, ambient lantern glow, animated inset panels.
-- Engine: interactive tech badges and a performance target gauge.
-- Worlds: four interactive illustrated monolith hotspots, keyboard-accessible case-study dialog.
-- Next: email composer, WhatsApp configuration, public-safe resume PDF, back-to-top.
+## Architecture
+- components/InkWorld.tsx: single renderer, camera, responsive projection, frame loop, raycasting and transition targets.
+- components/world/geometry.ts: geometry builders, toon materials and ink outlines.
+- components/world/character.ts: articulated humanoid with animated procedural coat.
+- components/world/scenes.ts: four procedural stage builders, interactive objects and motion.
+- components/world/shaders.ts: ink/cloud/paper and liquid transition GLSL.
+- components/ComicPortfolio.tsx: accessible story controls, audio, project drawer and contact.
+- lib/content.ts: project and profile metadata.
 
-Muted audio by default, opt-in ambience synthesized locally by Web Audio. CSS/HTML remains usable without WebGL; mobile chapter stacks, reduced-motion preferences and keyboard controls are supported. The protagonist is a layered still illustration with animated light and panel motion, not a rigged or frame-by-frame walking model.
-
-## Vercel deployment
-Import this repository, choose the Next.js preset, use default build command `npm run build`. Static export: `out/`. No API keys or backend required. Set `NEXT_PUBLIC_WHATSAPP_NUMBER` to the approved public number with country code, digits only (otherwise the contact option provides Instagram). Set `NEXT_PUBLIC_BASE_PATH` only if deploying under a subdirectory, e.g. `/Vishwa-portfolio`. Your email address in `lib/content.ts` uses the supplied design brief. Verify inbox/domain and WhatsApp before client launch.
-
-## Update artwork and copy
-Replace `public/scenes/chapter-01.webp` through `chapter-04.webp` with 1210×547 scene art or update the crops using `python scripts/prepare-art.py /path/to/reference`. The mobile and detail WebPs are independent layers. Update project descriptions, public links and skill details in `lib/content.ts`; verified project metrics can be added later. The 95+ gauge indicates a performance target, not a measured Lighthouse score. Replace the included public-safe resume PDF with the final approved resume as desired.
-
-No personal phone number, private source assets or credentials are embedded.
+The visual approach is stylized 3D ink art, not a photorealistic or hand-drawn animation. Production GPU FPS varies by device. 
